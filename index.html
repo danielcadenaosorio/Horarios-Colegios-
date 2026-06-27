@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestor de Horarios - I.E. Barrio Santander</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        /* Ajuste rápido para asegurar el rojo institucional de la Barrio Santander */
+        :root {
+            --color-primario: #d32f2f; /* Rojo institucional */
+            --color-primario-hover: #b71c1c;
+        }
+        .sidebar h2 {
+            font-size: 1.2rem;
+            text-align: center;
+            padding: 10px 5px;
+            border-bottom: 2px solid rgba(255,255,255,0.1);
+        }
+        .colegio-header {
+            background-color: #fff;
+            padding: 15px 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            border-left: 5px solid var(--color-primario);
+        }
+        .colegio-header h1 {
+            font-size: 1.5rem;
+            color: #2c3e50;
+            margin: 0;
+        }
+        .colegio-header p {
+            font-size: 0.9rem;
+            color: #7f8c8d;
+            margin: 5px 0 0 0;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <aside class="sidebar" style="background-color: #1a1a1a;">
+            <h2>I.E. Barrio Santander Horarios</h2>
+            <nav>
+                <button class="nav-btn active" id="btn-sec-horarios" onclick="cambiarSeccion('horarios')"> Horarios Grupos</button>
+                <button class="nav-btn" id="btn-sec-horarios-profes" onclick="cambiarSeccion('horarios-profes')"> Horarios Profesores</button>
+                <button class="nav-btn" id="btn-sec-profesores" onclick="cambiarSeccion('profesores')"> Profesores</button>
+                <button class="nav-btn" id="btn-sec-grupos" onclick="cambiarSeccion('grupos')"> Grupos</button>
+            </nav>
+        </aside>
+
+        <main class="main-content">
+            
+            <div class="colegio-header">
+                <h1>Institución Educativa Barrio Santander</h1>
+                <p>Sistema Centralizado de Gestión de Horarios Escolares • Básica Secundaria y Media</p>
+            </div>
+            
+            <section id="sec-horarios" class="modulo-sec">
+                <h2>Gestión y Visualización de Horarios por Grupo</h2>
+                <div class="filtros">
+                    <div>
+                        <label for="filtro-grupo">Selecciona Grupo:</label>
+                        <select id="filtro-grupo" onchange="cargarHorarioGrupo()">
+                            <option value="">-- Selecciona un grupo --</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div id="zona-asignacion" class="tarjeta-formulario oculto">
+                    <h3>Asignar Clase al Grupo: <span id="grupo-seleccionado-txt"></span></h3>
+                    <form id="form-horario" onsubmit="guardarBloqueHorario(event)">
+                        <div class="fila-form">
+                            <select id="horario-dia" required>
+                                <option value="">Día</option>
+                                <option value="Lunes">Lunes</option>
+                                <option value="Martes">Martes</option>
+                                <option value="Miércoles">Miércoles</option>
+                                <option value="Jueves">Jueves</option>
+                                <option value="Viernes">Viernes</option>
+                            </select>
+
+                            <select id="horario-bloque" required>
+                                <option value="">Clase / Hora</option>
+                                <option value="1">1° Clase (06:15 - 07:10)</option>
+                                <option value="2">2° Clase (07:10 - 08:05)</option>
+                                <option value="3">3° Clase (08:05 - 09:00)</option>
+                                <option value="4">4° Clase (09:30 - 10:25)</option>
+                                <option value="5">5° Clase (10:25 - 11:20)</option>
+                                <option value="6">6° Clase (11:20 - 12:15)</option>
+                            </select>
+
+                            <select id="horario-profesor" required onchange="actualizarMateriasDelProfesorEnHorario()">
+                                <option value="">Selecciona Profesor</option>
+                            </select>
+
+                            <select id="horario-materia-bloque" required>
+                                <option value="">Selecciona Materia para esta clase</option>
+                            </select>
+
+                            <button type="submit" class="btn-primario">Asignar Clase</button>
+                        </div>
+                    </form>
+                </div>
+                
+                <div class="tabla-contenedor">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Hora / Clase</th>
+                                <th>Lunes</th>
+                                <th>Martes</th>
+                                <th>Miércoles</th>
+                                <th>Jueves</th>
+                                <th>Viernes</th>
+                            </tr>
+                        </thead>
+                        <tbody id="cuerpo-horario"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section id="sec-horarios-profes" class="modulo-sec oculto">
+                <h2>Agenda e Inasistencias de Docentes</h2>
+                <div class="filtros">
+                    <div>
+                        <label for="filtro-profe-horario">Selecciona un Profesor:</label>
+                        <select id="filtro-profe-horario" onchange="cargarHorarioIndividualProfesor()">
+                            <option value="">-- Selecciona un docente --</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div id="resumen-profe-card" class="tarjeta-formulario oculto">
+                    <h3>Resumen del Docente: <span id="resumen-profe-nombre" style="color: var(--color-primario);"></span></h3>
+                    <p style="margin-top: 5px; margin-bottom: 15px;">
+                        <strong>Materias Habilitadas:</strong> <span id="resumen-profe-materia"></span> | 
+                        <strong>Horas Dictadas:</strong> <span id="resumen-profe-dictadas"></span>/40 | 
+                        <strong>Horas Libres Semanales:</strong> <span id="resumen-profe-libres"></span>
+                    </p>
+
+                    <hr style="border: 0; border-top: 1px solid #ddd; margin: 15px 0;">
+                    <h4 style="margin-bottom: 10px; color: #2c3e50;">Asignar una nueva clase desde este Profesor:</h4>
+                    <form id="form-horario-desde-profe" onsubmit="guardarBloqueHorarioDesdeProfe(event)">
+                        <div class="fila-form">
+                            <select id="profe-horario-dia" required>
+                                <option value="">Día</option>
+                                <option value="Lunes">Lunes</option>
+                                <option value="Martes">Martes</option>
+                                <option value="Miércoles">Miércoles</option>
+                                <option value="Jueves">Jueves</option>
+                                <option value="Viernes">Viernes</option>
+                            </select>
+
+                            <select id="profe-horario-bloque" required>
+                                <option value="">Clase / Hora</option>
+                                <option value="1">1° Clase (06:15 - 07:10)</option>
+                                <option value="2">2° Clase (07:10 - 08:05)</option>
+                                <option value="3">3° Clase (08:05 - 09:00)</option>
+                                <option value="4">4° Clase (09:30 - 10:25)</option>
+                                <option value="5">5° Clase (10:25 - 11:20)</option>
+                                <option value="6">6° Clase (11:20 - 12:15)</option>
+                            </select>
+
+                            <select id="profe-horario-grupo" required>
+                                <option value="">Selecciona Grupo</option>
+                            </select>
+
+                            <select id="profe-horario-materia" required>
+                                <option value="">Selecciona Materia</option>
+                            </select>
+
+                            <button type="submit" class="btn-primario">Asignar Clase</button>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="tabla-contenedor">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Hora / Clase</th>
+                                <th>Lunes</th>
+                                <th>Martes</th>
+                                <th>Miércoles</th>
+                                <th>Jueves</th>
+                                <th>Viernes</th>
+                            </tr>
+                        </thead>
+                        <tbody id="cuerpo-horario-profe"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section id="sec-profesores" class="modulo-sec oculto">
+                <h2 id="titulo-formulario-profesores">Registrar Nuevo Profesor</h2>
+                <div class="tarjeta-formulario">
+                    <form id="form-profesores" onsubmit="guardarProfesor(event)">
+                        <input type="hidden" id="prof-id-edicion" value="">
+
+                        <div class="fila-form-vertical">
+                            <div class="fila-form">
+                                <input type="text" id="prof-nombre" placeholder="Nombre completo del docente" required>
+                            </div>
+                            
+                            <div class="grados-checkboxes-container">
+                                <label><strong>Materias que puede dictar (Selecciona las que necesite):</strong></label>
+                                <div class="checkboxes-fila" id="materias-checkboxes-zone" style="flex-wrap: wrap; gap: 15px; margin-top: 10px;"></div>
+                            </div>
+                            
+                            <div class="grados-checkboxes-container">
+                                <label><strong>Grados Aptos para enseñar:</strong></label>
+                                <div class="checkboxes-fila">
+                                    <label><input type="checkbox" name="grados-aptos" value="6"> 6°</label> 
+                                    <label><input type="checkbox" name="grados-aptos" value="7"> 7°</label>
+                                    <label><input type="checkbox" name="grados-aptos" value="8"> 8°</label>
+                                    <label><input type="checkbox" name="grados-aptos" value="9"> 9°</label>
+                                    <label><input type="checkbox" name="grados-aptos" value="10"> 10°</label>
+                                    <label><input type="checkbox" name="grados-aptos" value="11"> 11°</label>
+                                </div>
+                            </div>
+                            
+                            <div style="display: flex; gap: 10px;">
+                                <button type="submit" id="btn-guardar-profesor" class="btn-primario">Guardar Profesor</button>
+                                <button type="button" id="btn-cancelar-edicion" class="btn-borrar oculto" onclick="cancelarEdicionProfesor()" style="background-color: #7f8c8d;">Cancelar Edición</button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+                
+                <h3>Lista de Profesores y Disponibilidad Horaria</h3>
+                <div class="tabla-contenedor">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Nombre</th>
+                                <th>Materias Habilitadas</th>
+                                <th>Grados Asignados</th>
+                                <th>Horas Dictadas</th>
+                                <th>Horas Disponibles</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="lista-profesores"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section id="sec-grupos" class="modulo-sec oculto">
+                <h2>Registrar Nuevo Grupo</h2>
+                <div class="tarjeta-formulario">
+                    <form id="form-grupos" onsubmit="guardarGrupo(event)">
+                        <div class="fila-form">
+                            <select id="grupo-grado" required>
+                                <option value="">Grado</option>
+                                <option value="6">6°</option>
+                                <option value="7">7°</option>
+                                <option value="8">8°</option>
+                                <option value="9">9°</option>
+                                <option value="10">10°</option>
+                                <option value="11">11°</option>
+                            </select>
+                            <input type="number" id="grupo-numero" placeholder="Número (Ej: 1, 2, 3)" min="1" required>
+                            <select id="grupo-jornada" required>
+                                <option value="">Jornada</option>
+                                <option value="Mañana">Mañana</option>
+                                <option value="Tarde">Tarde</option>
+                            </select>
+                            <button type="submit" class="btn-primario">Guardar Grupo</button>
+                        </div>
+                    </form>
+                </div>
+
+                <h3>Grupos Existentes</h3>
+                <div class="tabla-contenedor">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Grupo</th>
+                                <th>Grado</th>
+                                <th>Jornada</th>
+                                <th>Acción</th>
+                            </tr>
+                        </thead>
+                        <tbody id="lista-grupos"></tbody>
+                    </table>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
